@@ -9,434 +9,437 @@
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
     
-    <!-- Chosen Palette: Zen Harmony (Teal/Gold/Stone) -->
-    <!-- Application Structure Plan: The app uses a 'Three-Stage Path' structure. 1. Analysis (Radar Chart) to establish the theoretical differences. 2. Synthesis (Sankey) to show the flow from form to emptiness. 3. Application (Interactive List) for daily practice. This structure mirrors the Buddhist path of View (見), Practice (修), and Fruit (果). -->
-    <!-- Visualization & Content Choices: 
-         1. Radar Chart: Goal: Compare attributes. Method: Chart.js. Interaction: Hover to see definitions. Justification: Clearly shows how the two scriptures cover complementary aspects of the Dharma.
-         2. Sankey Diagram: Goal: Show the transformation of intent. Method: Plotly.js. Interaction: Hover flow. Justification: Visualizes Master Sheng Yen's teaching that 'Expedient means' (Medicine Buddha) flow into 'Ultimate Truth' (Diamond Sutra).
-         3. Dynamic Cards: Goal: Textual analysis. Method: JS DOM manipulation. Justification: Allows user to explore specific concepts without being overwhelmed by text. 
-    -->
-    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
-
     <style>
         body {
             font-family: 'Noto Sans TC', sans-serif;
-            background-color: #f5f5f4; /* stone-100 */
-            color: #292524; /* stone-800 */
+            background-color: #f5f5f4;
+            color: #292524;
+            -webkit-tap-highlight-color: transparent;
         }
         h1, h2, h3, .serif-font {
             font-family: 'Noto Serif TC', serif;
         }
         
-        /* Chart Container Rules - Strict Constraints */
+        .nav-scroll-container {
+            display: flex;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            position: relative;
+        }
+        .nav-scroll-container::-webkit-scrollbar {
+            display: none;
+        }
+        .nav-wrapper {
+            position: relative;
+        }
+        .nav-wrapper::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 40px;
+            background: linear-gradient(to right, transparent, white);
+            pointer-events: none;
+            display: block;
+        }
+        @media (min-width: 768px) {
+            .nav-wrapper::after { display: none; }
+        }
+
         .chart-container-wrapper {
             position: relative;
             width: 100%;
-            max-width: 600px; /* Constraint for larger screens */
-            margin-left: auto;
-            margin-right: auto;
+            max-width: 600px;
+            margin: auto;
             height: 40vh;
             min-height: 300px;
-            max-height: 500px;
             display: flex;
             justify-content: center;
             align-items: center;
             background: white;
-            border-radius: 0.5rem;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-radius: 1rem;
             padding: 1rem;
         }
 
         .plotly-container-wrapper {
             width: 100%;
-            height: 500px; /* Fixed height for complex Sankey */
+            height: 450px;
             background: white;
-            border-radius: 0.5rem;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-radius: 1rem;
             overflow: hidden;
+            touch-action: pan-y;
         }
 
         .active-tab {
-            border-bottom: 3px solid #0d9488; /* teal-600 */
-            color: #0f766e; /* teal-700 */
+            border-bottom: 4px solid #0d9488;
+            color: #0d9488;
             font-weight: 700;
         }
         .inactive-tab {
-            border-bottom: 3px solid transparent;
-            color: #78716c; /* stone-500 */
-        }
-        .inactive-tab:hover {
-            color: #44403c; /* stone-700 */
+            border-bottom: 4px solid transparent;
+            color: #78716c;
         }
         
-        .fade-in {
-            animation: fadeIn 0.5s ease-in-out;
-        }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
+            from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
         }
+
+        .ai-chat-bubble {
+            max-width: 85%;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.9375rem;
+            line-height: 1.5;
+        }
+        .user-bubble { background: #0d9488; color: white; border-bottom-right-radius: 0.25rem; }
+        .bot-bubble { background: #f3f4f6; color: #1f2937; border-bottom-left-radius: 0.25rem; border: 1px solid #e5e7eb; }
+        
+        .loading-dots span {
+            animation: blink 1s infinite;
+            font-weight: bold;
+        }
+        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink { 50% { opacity: 0; } }
     </style>
 </head>
 <body class="overflow-x-hidden">
 
-    <!-- Header -->
     <header class="bg-white shadow-sm sticky top-0 z-50">
         <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
             <div>
-                <h1 class="text-xl md:text-2xl font-bold text-teal-800 tracking-wide">琉璃與金剛</h1>
+                <h1 class="text-xl md:text-2xl font-bold text-teal-800">藥師法門與金剛般若</h1>
                 <p class="text-xs md:text-sm text-stone-500 serif-font">聖嚴法師法義探微：從有相祈求到無相解脫</p>
             </div>
-            <div class="hidden md:block text-right">
-                <span class="text-xs bg-teal-100 text-teal-800 px-2 py-1 rounded">藥師法門</span>
-                <span class="text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded ml-1">金剛般若</span>
-            </div>
+            <button onclick="toggleAIChat()" class="bg-teal-600 text-white p-2 rounded-full shadow-lg hover:bg-teal-700 transition-all flex items-center gap-2 px-4">
+                <span class="text-sm font-medium">✨ 智慧法義助教</span>
+            </button>
         </div>
     </header>
 
-    <!-- Navigation -->
-    <nav class="bg-white border-b border-stone-200">
+    <nav class="bg-white border-b border-stone-200 nav-wrapper">
         <div class="max-w-6xl mx-auto px-4">
-            <div class="flex space-x-8 overflow-x-auto">
-                <button onclick="switchTab('comparison')" id="tab-comparison" class="active-tab py-4 px-2 whitespace-nowrap transition-colors duration-200">
+            <div class="nav-scroll-container space-x-6 md:space-x-12">
+                <button onclick="switchTab('comparison')" id="tab-comparison" class="active-tab py-4 px-1 whitespace-nowrap transition-all duration-200">
                     一、法門特質對比
                 </button>
-                <button onclick="switchTab('integration')" id="tab-integration" class="inactive-tab py-4 px-2 whitespace-nowrap transition-colors duration-200">
+                <button onclick="switchTab('integration')" id="tab-integration" class="inactive-tab py-4 px-1 whitespace-nowrap transition-all duration-200">
                     二、從「有」到「空」
                 </button>
-                <button onclick="switchTab('practice')" id="tab-practice" class="inactive-tab py-4 px-2 whitespace-nowrap transition-colors duration-200">
+                <button onclick="switchTab('practice')" id="tab-practice" class="inactive-tab py-4 px-1 whitespace-nowrap transition-all duration-200">
                     三、聖嚴法師開示
                 </button>
             </div>
         </div>
     </nav>
 
-    <!-- Main Content Area -->
-    <main class="max-w-6xl mx-auto px-4 py-8 min-h-screen">
+    <main class="max-w-6xl mx-auto px-4 py-6 md:py-10 min-h-screen">
         
-        <!-- SECTION 1: COMPARISON (Radar Chart) -->
+        <!-- SECTION 1: COMPARISON -->
         <section id="view-comparison" class="fade-in block">
             <div class="mb-8">
-                <h2 class="text-2xl font-bold text-stone-800 serif-font mb-2">相輔相成的圓滿</h2>
-                <p class="text-stone-600 leading-relaxed max-w-3xl">
-                    一般人常認為《藥師經》偏重於現世利益（消災延壽），屬於「有相」的修持；而《金剛經》講究「凡所有相，皆是虛妄」，屬於「無相」的智慧。
-                    本區透過多維度分析，展示聖嚴法師如何看待這兩者並非對立，而是構成佛教修行的完整圓形。藥師法門是慈悲的「方便入處」，金剛法門是究竟的「智慧歸處」。
+                <h2 class="text-2xl md:text-3xl font-bold text-stone-800 serif-font mb-2">相輔相成的圓滿</h2>
+                <p class="text-stone-600 leading-relaxed text-base md:text-lg">
+                    藥師法門如「慈母」，在世間憂苦時給予安撫與資糧；金剛法門如「嚴父」，在智慧成熟時指引究竟解脫。本區透過多維度分析，展示兩部經典並非對立，而是完整的修行圓形。
                 </p>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                <!-- Left: Chart -->
-                <div class="bg-white p-4 rounded-xl shadow-sm">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-100">
                     <div class="chart-container-wrapper">
                         <canvas id="comparisonChart"></canvas>
                     </div>
-                    <div class="mt-4 text-center">
-                        <span class="inline-block w-3 h-3 bg-teal-500 rounded-full mr-1"></span> <span class="text-sm text-stone-600 mr-4">藥師法門</span>
-                        <span class="inline-block w-3 h-3 bg-amber-500 rounded-full mr-1"></span> <span class="text-sm text-stone-600">金剛經</span>
-                    </div>
                 </div>
 
-                <!-- Right: Interactive Context -->
                 <div class="space-y-4">
-                    <div class="bg-teal-50 border-l-4 border-teal-500 p-4 rounded-r-lg">
-                        <h3 class="font-bold text-teal-800 text-lg mb-1">藥師法門的特質</h3>
-                        <p class="text-sm text-teal-900 leading-relaxed">
-                            聖嚴法師指出，藥師法門重視「現世的安樂」，透過十二大願解決眾生貧病困苦。這是「先以欲勾牽，後令入佛智」的慈悲展現。它讓初學者建立信心，知道佛法不離世間法。
-                        </p>
+                    <div class="bg-teal-50 border-l-4 border-teal-500 p-5 rounded-r-xl">
+                        <h3 class="text-lg font-bold text-teal-800 mb-1">藥師法門：慈悲的入處</h3>
+                        <p class="text-base text-teal-900 leading-relaxed">重視「現世安樂」，透過十二大願解決眾生貧病。聖嚴法師：這是不離世間法的大慈悲。</p>
                     </div>
                     
-                    <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg">
-                        <h3 class="font-bold text-amber-800 text-lg mb-1">金剛經的特質</h3>
-                        <p class="text-sm text-amber-900 leading-relaxed">
-                            《金剛經》的核心是「應無所住而生其心」。聖嚴法師強調，這是一種「心」的除垢工程。當我们在修持藥師法門獲得福報時，必須用金剛智慧來「不住」於福報，才不會變成有漏的人天福報。
-                        </p>
+                    <div class="bg-amber-50 border-l-4 border-amber-500 p-5 rounded-r-xl">
+                        <h3 class="text-lg font-bold text-amber-800 mb-1">金剛經：智慧的歸處</h3>
+                        <p class="text-base text-amber-900 leading-relaxed">強調「無住生心」。在修持福報時，以此智慧「不住」於相，轉化為無漏功德。</p>
                     </div>
 
-                    <div class="bg-stone-100 p-4 rounded-lg mt-6">
-                        <h3 class="font-bold text-stone-700 mb-2">互動思考：點擊維度查看說明</h3>
-                        <div class="grid grid-cols-2 gap-2" id="attribute-buttons">
-                            <!-- Buttons generated by JS -->
-                        </div>
-                        <div id="attribute-desc" class="mt-3 text-sm text-stone-600 italic h-16 transition-all duration-300">
-                            請點擊上方按鈕了解各維度的深層意涵。
+                    <div class="mt-6">
+                        <h3 class="font-bold text-stone-700 mb-3 flex items-center gap-2 text-lg">
+                            <span class="text-teal-600">●</span> 點擊維度深入了解
+                        </h3>
+                        <div class="flex flex-wrap gap-2" id="attribute-buttons"></div>
+                        <div id="attribute-desc" class="mt-4 p-5 text-base text-stone-600 italic bg-white rounded-xl border border-stone-100 min-h-[100px] leading-relaxed">
+                            選擇上方維度，查看聖嚴法師的法義解析。
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- SECTION 2: INTEGRATION (Sankey Diagram) -->
+        <!-- SECTION 2: INTEGRATION -->
         <section id="view-integration" class="hidden fade-in">
             <div class="mb-8">
-                <h2 class="text-2xl font-bold text-stone-800 serif-font mb-2">從「有」到「空」的昇華之路</h2>
-                <p class="text-stone-600 leading-relaxed max-w-3xl">
-                    聖嚴法師開示：「修持藥師法門，是為了往生東方淨琉璃世界，但若能同時體會《金剛經》的無相智慧，東方淨土即在當下。」
-                    此圖表呈現心念轉化的過程：我們從帶著煩惱的祈求開始（藥師法門入口），累積資糧，再經由空性智慧（金剛經轉化）過濾執著，最終達到真正的心靈淨土。
+                <h2 class="text-2xl md:text-3xl font-bold text-stone-800 serif-font mb-2">從「有」到「空」的昇華</h2>
+                <p class="text-stone-600 text-base md:text-lg leading-relaxed mb-6">
+                    聖嚴法師開示：「修持藥師法門，是為了往生東方淨琉璃世界，但若能同時體會《金剛經》的無相智慧，東方淨土即在當下。」 
                 </p>
             </div>
 
-            <div class="flex flex-col gap-6">
-                <!-- Plotly Sankey Container -->
-                <div class="plotly-container-wrapper relative">
+            <div class="flex flex-col gap-10">
+                <div class="plotly-container-wrapper relative border border-stone-100 shadow-sm">
                     <div id="sankeyDiagram" class="w-full h-full"></div>
-                    <!-- Overlay hint for interaction -->
-                    <div class="absolute top-2 right-2 bg-white/80 px-2 py-1 text-xs rounded text-stone-500 pointer-events-none">
-                        滑鼠懸停路徑查看流向
-                    </div>
                 </div>
 
-                <!-- Explanatory Grid -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="bg-white p-4 rounded border border-stone-200 hover:shadow-md transition-shadow">
-                        <div class="text-2xl mb-2">🌱</div>
-                        <h3 class="font-bold text-stone-800 mb-2">第一階段：有相祈求</h3>
-                        <p class="text-sm text-stone-600">
-                            眾生因病苦、貧窮而求助藥師佛。這是不排斥慾望的「方便」。聖嚴法師：不要怕有慾望，要怕「不知道改進」。
-                        </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="integration-phases">
+                    <div class="bg-white p-8 rounded-3xl border border-teal-100 shadow-sm hover:shadow-md transition-all">
+                        <div class="text-teal-600 font-bold mb-4 flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center text-sm">1</span>
+                            <span class="text-xl">第一階段：有相祈求</span>
+                        </div>
+                        <p class="text-lg text-stone-700 leading-relaxed">眾生因病苦求助藥師佛。這是不排斥慾望的「方便」。</p>
+                        <p class="text-base text-stone-500 mt-4 italic">聖嚴法師：「不要怕有慾望，要怕『不知道改進』。」</p>
                     </div>
-                    <div class="bg-white p-4 rounded border border-stone-200 hover:shadow-md transition-shadow">
-                        <div class="text-2xl mb-2">🔥</div>
-                        <h3 class="font-bold text-stone-800 mb-2">第二階段：金剛火煉</h3>
-                        <p class="text-sm text-stone-600">
-                            累積福報後，若無智慧，易生傲慢。《金剛經》如火，燒去對「福德」的執著，教導「布施不住相」。
-                        </p>
+
+                    <div class="bg-white p-8 rounded-3xl border border-amber-100 shadow-sm hover:shadow-md transition-all">
+                        <div class="text-amber-600 font-bold mb-4 flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-sm">2</span>
+                            <span class="text-xl">第二階段：金剛火煉</span>
+                        </div>
+                        <p class="text-lg text-stone-700 leading-relaxed">若無智慧易生傲慢。《金剛經》如火，燒去對「福德」的執著。</p>
+                        <p class="text-base text-stone-500 mt-4 italic">法要：教導「布施不住相」，福德方能轉化為無漏智慧。</p>
                     </div>
-                    <div class="bg-white p-4 rounded border border-stone-200 hover:shadow-md transition-shadow">
-                        <div class="text-2xl mb-2">💎</div>
-                        <h3 class="font-bold text-stone-800 mb-2">第三階段：琉璃淨土</h3>
-                        <p class="text-sm text-stone-600">
-                            身心清淨如琉璃。此時的「往生」不僅是死後去處，更是當下一念清淨的展現。心淨則國土淨。
-                        </p>
+
+                    <div class="bg-white p-8 rounded-3xl border border-indigo-100 shadow-sm hover:shadow-md transition-all">
+                        <div class="text-indigo-600 font-bold mb-4 flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-sm">3</span>
+                            <span class="text-xl">第三階段：琉璃淨土</span>
+                        </div>
+                        <p class="text-lg text-stone-700 leading-relaxed">身心清淨。此時「往生」不僅是死後去處，更是當下一念清淨的展現。</p>
+                        <p class="text-base text-stone-500 mt-4 italic">核心：心淨則國土淨，當下即是東方琉璃世界。</p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- SECTION 3: PRACTICE & INSIGHTS (Interactive Accordion) -->
+        <!-- SECTION 3: PRACTICE -->
         <section id="view-practice" class="hidden fade-in">
             <div class="mb-8">
-                <h2 class="text-2xl font-bold text-stone-800 serif-font mb-2">聖嚴法師開示精選</h2>
-                <p class="text-stone-600 leading-relaxed max-w-3xl">
-                    如何在日常生活中，將藥師佛的慈悲願力與金剛經的般若空性結合？以下精選法師針對關鍵問題的回答與編輯計畫的核心分析。
-                    點擊卡片展開詳細說明。
-                </p>
+                <h2 class="text-2xl md:text-3xl font-bold text-stone-800 serif-font mb-2">聖嚴法師開示精選</h2>
+                <p class="text-stone-600 text-base md:text-lg mb-6">點擊卡片展開智慧詳解，學習如何在現代生活中落實修持。</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="insights-grid">
-                <!-- Content injected via JS -->
-            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="insights-grid"></div>
 
-            <div class="mt-8 bg-teal-900 text-teal-50 p-6 rounded-xl">
-                <h3 class="text-xl font-bold serif-font mb-4">總結：編輯研究計畫的核心</h3>
-                <ul class="space-y-3 list-disc pl-5 text-teal-100">
-                    <li><strong class="text-white">研究目的：</strong> 破除「念藥師佛只為求財」、「讀金剛經太過高深」的刻板印象。</li>
-                    <li><strong class="text-white">核心論點：</strong> 藥師法門是「行」（Practice/Action），金剛經是「見」（View/Wisdom）。以金剛之見，修藥師之行，即是菩薩道。</li>
-                    <li><strong class="text-white">實踐方法：</strong> 在誦持《藥師經》時，觀想身心如琉璃內外明徹；在行布施時，憶念《金剛經》三輪體空（無施者、無受者、無施物）。</li>
-                </ul>
+            <div class="mt-12 bg-stone-900 text-stone-100 p-8 md:p-12 rounded-3xl relative overflow-hidden shadow-xl">
+                <div class="absolute top-0 right-0 p-6 opacity-10">
+                    <svg width="140" height="140" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                </div>
+                <h3 class="text-2xl font-bold serif-font mb-6 text-teal-400">編輯研究計畫核心</h3>
+                <div class="space-y-6 text-base md:text-lg text-stone-300 leading-relaxed">
+                    <p>● <span class="text-white font-bold">實踐策略：</span> 以藥師法門「安頓身心」，以金剛智慧「消融自我」。</p>
+                    <p>● <span class="text-white font-bold">當代意義：</span> 建立正確的淨土觀與般若觀。</p>
+                </div>
             </div>
         </section>
 
     </main>
 
-    <footer class="bg-stone-800 text-stone-400 py-8 mt-12">
-        <div class="max-w-6xl mx-auto px-4 text-center">
-            <p class="serif-font text-lg mb-2">「心隨境轉是凡夫，境隨心轉是聖賢。」</p>
-            <p class="text-sm">—— 聖嚴法師</p>
-            <div class="mt-6 border-t border-stone-700 pt-4 text-xs">
-                <p>本頁面為編輯研究計畫概念展示 • 內容依據聖嚴法師著作精神編撰</p>
+    <!-- AI Chat Interface -->
+    <div id="aiChatModal" class="fixed inset-0 z-[60] hidden flex items-end md:items-center justify-center p-4 bg-stone-900/50 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl md:rounded-3xl shadow-2xl flex flex-col h-[80vh] md:h-[600px] overflow-hidden">
+            <div class="p-4 border-b flex justify-between items-center bg-teal-50">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-teal-600 rounded-full flex items-center justify-center text-white text-xs">✨</div>
+                    <span class="font-bold text-teal-900">智慧法義助教</span>
+                </div>
+                <button onclick="toggleAIChat()" class="text-stone-400 hover:text-stone-600 p-1">✕</button>
             </div>
+            <div id="chatHistory" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+            <div class="p-4 border-t bg-stone-50">
+                <div class="flex gap-2">
+                    <input type="text" id="userInput" placeholder="輸入您的修行疑問..." class="flex-1 border rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <button onclick="sendMessage()" id="sendBtn" class="bg-teal-600 text-white px-5 py-2 rounded-full text-sm font-bold shadow-md hover:bg-teal-700 transition-all">✨ 發問</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-stone-800 text-stone-400 py-12 mt-12">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p class="serif-font text-xl mb-2 text-stone-300">「心隨境轉是凡夫，境隨心轉是聖賢。」</p>
+            <p class="text-xs mt-6 border-t border-stone-700 pt-6">本頁面為編輯研究計畫概念展示 • 基於聖嚴法師法義精神</p>
         </div>
     </footer>
 
     <script>
-        // --- Data & Content ---
-        
+        const apiKey = ""; 
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dharma-explorer';
+
         const attributes = {
-            "世俗利益": "藥師法門重視解決當下的病痛、貧窮，這是為了讓眾生身心安穩，具備修行的基礎資糧。",
-            "究竟解脫": "金剛經指向徹底的煩惱止息，超越生死輪迴，不被任何境界（包括快樂的境界）所束縛。",
-            "慈悲方便": "藥師佛十二大願，願願為眾生。這是「有情」的極致展現，主動走入世間救苦。",
-            "般若智慧": "金剛般若如利劍，斬斷對「我、人、眾生、壽者」的執著，是指導修行的導航系統。",
-            "有相修持": "透過誦經、燃燈、懸幡等具體儀式，讓散亂的心有所依託，是「藉假修真」的過程。",
-            "無相離執": "在做一切修持時，內心不執著「我有功德」，如雁過寒潭不留影，這是金剛經的態度。"
+            "世俗利益": "藥師法門強調先解決病痛與貧窮，這是慈悲的方便。聖嚴法師：生活安定，修行才容易得力。",
+            "究竟解脫": "金剛經教導徹底放下執著。若只有藥師利益而無金剛智慧，福報享盡後仍會墮落。",
+            "慈悲方便": "藥師佛的十二大願是主動救苦。這是在世間建立「淨琉璃」的積極行動。",
+            "般若智慧": "金剛般若能破除「我相」。即使修持再多善法，若執著我有功德，便非解脫道。",
+            "有相修持": "誦經、持咒、供燈是「藉假修真」的媒介。對初學者而言，儀軌是心靈的支撐點。",
+            "無相離執": "金剛經的「應無所住」。聖嚴法師提醒：修持一切善法，心中如雁過寒潭，不留痕跡。"
         };
 
         const insights = [
             {
                 title: "求長壽與無壽者相是否矛盾？",
                 category: "觀念釐清",
-                content: "聖嚴法師認為不矛盾。藥師法門求長壽是為了「藉假修真」，需要這個色身來修行、利益眾生。而《金剛經》的「無壽者相」是叫我們不要執著於對生命的貪戀。我們應當「珍惜生命（藥師精神）但不執著生命（金剛智慧）」，善用壽命來修福修慧，這才是中道。"
+                content: "聖嚴法師開示：求長壽是為了「報恩」與「利他」，讓色身有更多時間奉獻；而無壽者相是破除對「我」能長生不老的執著。當你為了眾生求長壽而不為己，求而無所求，便是實踐金剛智慧。在做一切修持時，內心不執著「我有功德」，如雁過寒潭不留影，這是金剛經的態度。"
             },
             {
                 title: "為何往生東方也需要金剛智慧？",
                 category: "淨土修持",
-                content: "一般人認為往生淨土是去享受，但聖嚴法師強調，淨土是「進修班」。如果帶著強烈的貪執去，與淨土的清淨頻率不相應。透過《金剛經》的練習，我們學習放下對「自我」的執著，心若清淨，便容易與藥師佛的琉璃光相應，往生便無障礙。"
+                content: "往生淨土需要「信、願、行」。若缺乏金剛經的「無住」智慧，容易產生對環境的貪戀或恐懼。金剛智慧能消融對「我」與「我的世界」的邊界感，使心與藥師佛的願力契合。"
             },
             {
                 title: "什麼是「琉璃」的深層意涵？",
                 category: "象徵意義",
-                content: "「琉璃」代表內外明徹、無瑕穢。這正是《金剛經》所說的「信心清淨，則生實相」。藥師佛的琉璃光，其實就是般若智慧光的顯現。修持藥師法門，最終目的不僅是外在環境的改變，而是內心轉化為如琉璃般清淨無染的智慧體。"
+                content: "琉璃代表「透明」與「純淨」。聖嚴法師：修行者的心應如琉璃般內外明徹。對外，坦蕩無私；對內，煩惱消融。這種通透感正是金剛經中「空」的具象化，即是智慧。"
             },
             {
                 title: "如何將兩部經結合在日常定課？",
                 category: "實踐方法",
-                content: "建議初機者先以《藥師經》為主，祈求身心安頓、家庭和樂，培養對佛法的信心與慈悲心。待身心穩定後，每日加誦《金剛經》一分（如「不受福德分」），提醒自己：今日所做一切善事（藥師行），皆應迴向法界，不執著為我所有（金剛見）。"
+                content: "定課中可先禮拜藥師佛或持咒，生起慈悲心與安定力；隨後讀誦金剛經或靜坐，觀照起心動念皆是緣起。將修行的福德回向大眾而不私藏，這便是「悲智雙運」。"
             }
         ];
 
-        // --- Chart Initialization ---
+        function switchTab(tabId) {
+            ['comparison', 'integration', 'practice'].forEach(id => {
+                const sec = document.getElementById(`view-${id}`);
+                const tab = document.getElementById(`tab-${id}`);
+                sec.classList.add('hidden');
+                tab.className = "inactive-tab py-4 px-1 whitespace-nowrap transition-all duration-200 cursor-pointer text-base";
+            });
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            document.getElementById(`tab-${tabId}`).className = "active-tab py-4 px-1 whitespace-nowrap transition-all duration-200 cursor-pointer font-bold text-base";
+            if(tabId === 'integration') setTimeout(() => Plotly.Plots.resize('sankeyDiagram'), 100);
+        }
 
         function initCharts() {
-            // 1. Radar Chart (Comparison)
             const ctxRadar = document.getElementById('comparisonChart').getContext('2d');
             new Chart(ctxRadar, {
                 type: 'radar',
                 data: {
-                    labels: ['世俗利益 (Health/Wealth)', '慈悲方便 (Compassion)', '有相修持 (Ritual/Form)', '究竟解脫 (Liberation)', '般若智慧 (Wisdom)', '無相離執 (Emptiness)'],
+                    labels: ['世俗利益', '慈愛慈悲', '儀軌修持', '究竟解脫', '般若空性', '離執無相'],
                     datasets: [{
-                        label: '藥師法門',
-                        data: [90, 95, 90, 60, 50, 40], // Emphasizes form & compassion
-                        backgroundColor: 'rgba(20, 184, 166, 0.2)', // teal-500
-                        borderColor: 'rgba(20, 184, 166, 1)',
-                        pointBackgroundColor: 'rgba(20, 184, 166, 1)',
+                        label: '藥師法門 (慈悲)',
+                        data: [95, 100, 90, 60, 50, 40],
+                        backgroundColor: 'rgba(13, 148, 136, 0.2)',
+                        borderColor: '#0d9488',
+                        pointBackgroundColor: '#0d9488',
                         borderWidth: 2
                     }, {
-                        label: '金剛經',
-                        data: [30, 60, 30, 100, 100, 100], // Emphasizes wisdom & emptiness
-                        backgroundColor: 'rgba(245, 158, 11, 0.2)', // amber-500
-                        borderColor: 'rgba(245, 158, 11, 1)',
-                        pointBackgroundColor: 'rgba(245, 158, 11, 1)',
+                        label: '金剛法門 (智慧)',
+                        data: [30, 60, 30, 100, 100, 100],
+                        backgroundColor: 'rgba(217, 119, 6, 0.2)',
+                        borderColor: '#d97706',
+                        pointBackgroundColor: '#d97706',
                         borderWidth: 2
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    scales: {
-                        r: {
-                            angleLines: { color: '#e7e5e4' },
-                            grid: { color: '#e7e5e4' },
-                            pointLabels: {
-                                font: { size: 12, family: "'Noto Sans TC', sans-serif" },
-                                color: '#44403c'
-                            },
-                            ticks: { display: false, max: 100 }
-                        }
-                    },
-                    plugins: {
-                        legend: { position: 'bottom', labels: { font: { family: "'Noto Serif TC'" } } }
-                    }
+                    scales: { r: { ticks: { display: false }, pointLabels: { font: { family: 'Noto Sans TC', size: 14 } } } },
+                    plugins: { legend: { position: 'bottom', labels: { font: { family: 'Noto Serif TC', size: 14 } } } }
                 }
             });
 
-            // 2. Sankey Diagram (Integration) using Plotly
-            const sankeyData = {
+            const sankeyData = [{
                 type: "sankey",
                 orientation: "h",
                 node: {
-                    pad: 15,
-                    thickness: 20,
-                    line: { color: "black", width: 0.5 },
-                    label: ["眾生苦難 (Sufferings)", "祈求藥師佛 (Prayer)", "行善布施 (Merit)", "金剛智慧 (Wisdom)", "執著福報 (Attachment)", "人天福報 (Temporary)", "無相布施 (Non-attachment)", "東方淨琉璃世界 (Pure Land)"],
-                    color: ["#78716c", "#0d9488", "#2dd4bf", "#f59e0b", "#ef4444", "#fcd34d", "#d97706", "#0f766e"]
+                    pad: 20, thickness: 30,
+                    label: ["眾生病苦", "藥師佛大願", "修福持戒", "金剛空性", "法執瓶頸", "琉璃淨心", "大菩提心"],
+                    color: ["#78716c", "#0d9488", "#5eead4", "#f59e0b", "#ef4444", "#0f766e", "#1e3a8a"]
                 },
                 link: {
-                    source: [0, 1, 2, 2, 4, 3, 6], // Indices correspond to labels
-                    target: [1, 2, 4, 3, 5, 6, 7],
-                    value:  [10, 10, 4, 6, 4, 6, 6],
-                    color: ["#e7e5e4", "#ccfbf1", "#fee2e2", "#fde68a", "#fecaca", "#fcd34d", "#99f6e4"] // Gradient-ish logic
+                    source: [0, 1, 2, 2, 3, 5],
+                    target: [1, 2, 4, 3, 5, 6],
+                    value: [10, 10, 3, 7, 7, 10],
+                    color: ["rgba(231, 229, 228, 0.5)", "rgba(204, 251, 241, 0.5)", "rgba(254, 226, 226, 0.5)", "rgba(254, 243, 199, 0.5)", "rgba(236, 253, 245, 0.5)", "rgba(219, 234, 254, 0.5)"]
                 }
-            };
+            }];
 
-            const sankeyLayout = {
-                font: { size: 12, family: "Noto Sans TC" },
-                margin: { t: 20, l: 10, r: 10, b: 20 },
-                paper_bgcolor: "rgba(0,0,0,0)",
-                plot_bgcolor: "rgba(0,0,0,0)"
-            };
-
-            Plotly.newPlot('sankeyDiagram', [sankeyData], sankeyLayout, {displayModeBar: false, responsive: true});
+            Plotly.newPlot('sankeyDiagram', sankeyData, {
+                font: { size: 16, family: "Noto Sans TC" },
+                margin: { t: 40, l: 20, r: 20, b: 40 },
+                paper_bgcolor: "white"
+            }, {displayModeBar: false, responsive: true});
         }
 
-        // --- Interaction Logic ---
-
-        function switchTab(tabId) {
-            // 1. Hide all sections
-            ['comparison', 'integration', 'practice'].forEach(id => {
-                document.getElementById(`view-${id}`).classList.add('hidden');
-                document.getElementById(`tab-${id}`).className = "inactive-tab py-4 px-2 whitespace-nowrap transition-colors duration-200 cursor-pointer";
-            });
-
-            // 2. Show selected section
-            const activeSection = document.getElementById(`view-${tabId}`);
-            activeSection.classList.remove('hidden');
-            
-            // 3. Update Tab Styles
-            document.getElementById(`tab-${tabId}`).className = "active-tab py-4 px-2 whitespace-nowrap transition-colors duration-200 cursor-pointer";
-
-            // 4. Resize Plotly if integration tab is selected (fix for hidden div rendering issue)
-            if(tabId === 'integration') {
-                setTimeout(() => {
-                    Plotly.Plots.resize('sankeyDiagram');
-                }, 50);
-            }
+        async function fetchGeminiResponse(userText) {
+            const systemPrompt = `你是一位精通聖嚴法師法義的智慧助教。目標是幫助使用者理解《藥師經》與《金剛經》如何結合。請以聖嚴法師口吻回答。`;
+            const payload = { contents: [{ parts: [{ text: userText }] }], systemInstruction: { parts: [{ text: systemPrompt }] } };
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            try {
+                const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const result = await response.json();
+                return result.candidates?.[0]?.content?.parts?.[0]?.text || "抱歉，請稍後再試。";
+            } catch (e) { return "連線不穩定。"; }
         }
 
-        function renderAttributeButtons() {
-            const container = document.getElementById('attribute-buttons');
+        function toggleAIChat() { document.getElementById('aiChatModal').classList.toggle('hidden'); }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const history = document.getElementById('chatHistory');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = "";
+            history.innerHTML += `<div class="user-bubble ai-chat-bubble ml-auto text-base">${text}</div>`;
+            const aiResponse = await fetchGeminiResponse(text);
+            history.innerHTML += `<div class="bot-bubble ai-chat-bubble text-base">${aiResponse.replace(/\n/g, '<br>')}</div>`;
+            history.scrollTop = history.scrollHeight;
+        }
+
+        function renderUI() {
+            const btnContainer = document.getElementById('attribute-buttons');
             Object.keys(attributes).forEach(key => {
-                const btn = document.createElement('button');
-                btn.className = "text-xs bg-white border border-stone-300 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-700 text-stone-600 py-1 px-2 rounded transition-colors";
-                btn.innerText = key;
-                btn.onclick = () => {
-                    const descBox = document.getElementById('attribute-desc');
-                    descBox.innerText = attributes[key];
-                    descBox.className = "mt-3 text-sm text-stone-800 font-medium h-16 transition-all duration-300 bg-white p-2 rounded border-l-2 border-teal-500 shadow-sm";
+                const b = document.createElement('button');
+                b.className = "text-base bg-white border border-stone-200 py-2.5 px-5 rounded-full hover:bg-teal-50 transition-colors shadow-sm";
+                b.innerText = key;
+                b.onclick = () => {
+                    document.getElementById('attribute-desc').innerHTML = `<p class="fade-in text-xl leading-relaxed">${attributes[key]}</p>`;
                 };
-                container.appendChild(btn);
+                btnContainer.appendChild(b);
             });
-        }
 
-        function renderInsights() {
-            const container = document.getElementById('insights-grid');
+            const insightsGrid = document.getElementById('insights-grid');
             insights.forEach(item => {
-                const card = document.createElement('div');
-                card.className = "bg-white p-5 rounded-xl shadow-sm border border-stone-100 hover:shadow-md transition-all duration-300 cursor-pointer group";
-                card.innerHTML = `
-                    <div class="flex justify-between items-start mb-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-teal-600 bg-teal-50 px-2 py-1 rounded">${item.category}</span>
-                        <span class="text-stone-300 group-hover:text-teal-500 transition-colors">▼</span>
+                const div = document.createElement('div');
+                div.className = "bg-white p-8 rounded-3xl border border-stone-100 shadow-sm cursor-pointer hover:shadow-md transition-all group";
+                div.innerHTML = `
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-sm font-bold text-teal-600 bg-teal-50 px-3 py-1 rounded-md tracking-wider">${item.category}</span>
                     </div>
-                    <h3 class="font-bold text-lg text-stone-800 mb-2 group-hover:text-teal-700">${item.title}</h3>
-                    <p class="text-sm text-stone-600 hidden mt-2 border-t border-stone-100 pt-2 leading-relaxed">${item.content}</p>
+                    <h3 class="text-2xl font-bold text-stone-800 group-hover:text-teal-700 transition-colors">${item.title}</h3>
+                    <p class="text-xl text-stone-600 mt-6 hidden border-t border-stone-100 pt-6 leading-relaxed">${item.content}</p>
+                    <div class="mt-6 text-stone-400 text-base flex items-center gap-1 group-hover:text-teal-600">
+                        <span>點擊展開法義</span>
+                    </div>
                 `;
-                
-                // Toggle expansion
-                card.onclick = () => {
-                    const p = card.querySelector('p');
-                    const isHidden = p.classList.contains('hidden');
-                    // Reset all others
-                    container.querySelectorAll('p').forEach(el => el.classList.add('hidden'));
-                    container.querySelectorAll('span:last-child').forEach(el => el.innerText = '▼');
-                    
-                    if (isHidden) {
-                        p.classList.remove('hidden');
-                        card.querySelector('span:last-child').innerText = '▲';
-                        card.classList.add('ring-2', 'ring-teal-500', 'ring-opacity-50');
-                    } else {
-                        card.classList.remove('ring-2', 'ring-teal-500', 'ring-opacity-50');
-                    }
+                div.onclick = () => {
+                    const p = div.querySelector('p');
+                    p.classList.toggle('hidden');
+                    div.querySelector('div:last-child span').innerText = p.classList.contains('hidden') ? '點擊展開法義' : '點擊收合內容';
                 };
-                container.appendChild(card);
+                insightsGrid.appendChild(div);
             });
         }
 
-        // --- Initialization ---
-        window.onload = function() {
+        window.onload = () => {
             initCharts();
-            renderAttributeButtons();
-            renderInsights();
+            renderUI();
         };
-
     </script>
 </body>
 </html>
